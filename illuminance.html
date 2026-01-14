@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Physics Lab: Cosine-Cubed vs Tilt</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .math-font { font-family: 'Courier New', Courier, monospace; }
+        .step-card { border-left: 4px solid #3b82f6; background: #f8fafc; padding: 1.25rem; border-radius: 0.75rem; }
+        input[type=range] { cursor: pointer; accent-color: #3b82f6; }
+        .mode-active { background-color: #1e293b !important; color: white !important; border-color: #3b82f6 !important; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen text-slate-800 font-sans">
+
+    <header class="bg-slate-900 text-white p-6 shadow-xl">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <div>
+                <h1 class="text-2xl font-bold text-blue-400">illuminance & Luminous Flux </h1>
+                <p class="text-slate-400 text-xs tracking-widest uppercase font-bold">Inverse Square & Cosine-Cubed Laws</p>
+            </div>
+            <div class="text-right">
+                <span class="text-[10px] text-slate-500 block uppercase font-black">Luminous Flux (Φ)</span>
+                <span id="flux-display" class="text-2xl font-mono text-yellow-400 font-bold">4800 lm</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto p-4 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <div class="lg:col-span-7 space-y-6">
+            <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200">
+                <div class="h-[400px] bg-slate-950 rounded-2xl relative overflow-hidden">
+                    <svg id="simSvg" viewBox="0 0 500 400" class="w-full h-full">
+                        <line x1="0" y1="350" x2="500" y2="350" stroke="#1e293b" stroke-width="2" />
+                        
+                        <line id="lightRay" x1="100" y1="50" x2="250" y2="300" stroke="#fef08a" stroke-width="2" stroke-dasharray="8" />
+                        
+                        <line id="heightLine" x1="100" y1="50" x2="100" y2="300" stroke="#ef4444" stroke-width="1" stroke-dasharray="4" opacity="0" />
+
+                        <g id="lampGroup">
+                            <circle id="bulbGlow" cx="100" cy="50" r="15" fill="#fef08a" fill-opacity="0.2" />
+                            <circle cx="100" cy="50" r="6" fill="#fef08a" />
+                            <path d="M -15 0 Q 0 -25 15 0 Z" fill="#475569" transform="translate(100,50)" />
+                        </g>
+
+                        <g id="bookGroup" transform="translate(250, 300)">
+                            <rect x="-70" y="-5" width="140" height="10" rx="2" fill="#cbd5e1" stroke="#94a3b8" />
+                            <circle cx="0" cy="0" r="3" fill="#ef4444" />
+                            <text x="10" y="25" font-size="10" fill="#94a3b8">Point A</text>
+                        </g>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200">
+                <h2 class="text-xs font-bold text-slate-400 uppercase mb-4 tracking-widest text-center">Step-by-Step Substitution Lab</h2>
+                <div id="mathOutput" class="math-font space-y-4"></div>
+            </div>
+        </div>
+
+        <div class="lg:col-span-5 space-y-6">
+            <div class="bg-white p-8 rounded-3xl shadow-sm border border-slate-200 sticky top-4">
+                
+                <div class="flex p-1 bg-slate-100 rounded-2xl mb-8 border border-slate-200">
+                    <button id="modeR" onclick="setLabMode('R')" class="flex-1 py-3 text-xs font-bold rounded-xl transition-all mode-active">Slant Distance (r)</button>
+                    <button id="modeD" onclick="setLabMode('D')" class="flex-1 py-3 text-xs font-bold rounded-xl transition-all">Vertical Height (d)</button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4 mb-8">
+                    <div class="p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                        <label class="block text-[10px] font-black text-slate-400 uppercase mb-1">Power (P)</label>
+                        <input type="number" id="inP" value="120" class="w-full bg-transparent font-bold text-lg outline-none">
+                        <span class="text-[10px] text-slate-400">Watts</span>
+                    </div>
+                    <div class="p-4 bg-slate-50 rounded-2xl border border-slate-100">
+                        <label class="block text-[10px] font-black text-slate-400 uppercase mb-1">Efficacy (η)</label>
+                        <input type="number" id="inEff" value="150" class="w-full bg-transparent font-bold text-lg outline-none">
+                        <span class="text-[10px] text-slate-400">lm/W</span>
+                    </div>
+                </div>
+
+                <div class="space-y-6">
+                    <div>
+                        <div class="flex justify-between text-xs font-bold mb-2">
+                            <span>LAMP ANGLE (θ)</span>
+                            <span id="txtTheta" class="text-blue-600">30°</span>
+                        </div>
+                        <input type="range" id="rangeTheta" min="0" max="75" value="30" class="w-full">
+                    </div>
+
+                    <div id="tiltPanel" class="p-5 bg-blue-50 rounded-2xl border border-blue-100">
+                        <div class="flex justify-between text-xs font-bold mb-3">
+                            <span>BOOK TILT (α)</span>
+                            <span id="txtAlpha" class="text-green-600">0°</span>
+                        </div>
+                        <input type="range" id="rangeAlpha" min="0" max="60" value="0" class="w-full mb-4">
+                        <div class="flex gap-2">
+                            <button id="btnToward" onclick="setSide(1)" class="flex-1 py-2 text-[10px] font-bold rounded-lg bg-blue-600 text-white shadow-md">TOWARD</button>
+                            <button id="btnAway" onclick="setSide(-1)" class="flex-1 py-2 text-[10px] font-bold rounded-lg bg-white border border-blue-200 text-blue-500">AWAY</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs font-bold mb-2">
+                            <span id="distLabel">SLANT DISTANCE (r)</span>
+                            <span id="txtDist" class="text-blue-600">2.0m</span>
+                        </div>
+                        <input type="range" id="rangeDist" min="0.5" max="5.0" step="0.1" value="2.0" class="w-full">
+                    </div>
+                </div>
+
+                <div class="mt-8 bg-slate-900 rounded-2xl p-6 text-center shadow-2xl">
+                    <p class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">Illuminance (E)</p>
+                    <p class="text-5xl font-mono font-bold text-white"><span id="resE">0.0</span> <span class="text-sm font-normal opacity-40 italic">lx</span></p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let labMode = 'R'; // R or D
+        let sideMultiplier = 1;
+
+        function setLabMode(m) {
+            labMode = m;
+            document.getElementById('modeR').classList.toggle('mode-active', m === 'R');
+            document.getElementById('modeD').classList.toggle('mode-active', m === 'D');
+            
+            const tiltPanel = document.getElementById('tiltPanel');
+            const distLabel = document.getElementById('distLabel');
+            const heightLine = document.getElementById('heightLine');
+
+            if (m === 'D') {
+                tiltPanel.style.display = 'none';
+                distLabel.innerText = "VERTICAL HEIGHT (d)";
+                heightLine.setAttribute('opacity', '1');
+            } else {
+                tiltPanel.style.display = 'block';
+                distLabel.innerText = "SLANT DISTANCE (r)";
+                heightLine.setAttribute('opacity', '0');
+            }
+            update();
+        }
+
+        function setSide(s) {
+            sideMultiplier = s;
+            document.getElementById('btnToward').className = s === 1 ? "flex-1 py-2 text-[10px] font-bold rounded-lg bg-blue-600 text-white shadow-md" : "flex-1 py-2 text-[10px] font-bold rounded-lg bg-white border border-blue-200 text-blue-500";
+            document.getElementById('btnAway').className = s === -1 ? "flex-1 py-2 text-[10px] font-bold rounded-lg bg-blue-600 text-white shadow-md" : "flex-1 py-2 text-[10px] font-bold rounded-lg bg-white border border-blue-200 text-blue-500";
+            update();
+        }
+
+        function update() {
+            const P = parseFloat(document.getElementById('inP').value) || 0;
+            const Eta = parseFloat(document.getElementById('inEff').value) || 0;
+            const theta = parseFloat(document.getElementById('rangeTheta').value);
+            const dist = parseFloat(document.getElementById('rangeDist').value);
+            
+            const flux = P * Eta;
+            document.getElementById('flux-display').innerText = flux + " lm";
+
+            let E = 0;
+            let mathHtml = `
+                <div class="step-card">
+                    <p class="text-[10px] font-black text-blue-600 uppercase mb-1 underline">Step 1: Source Properties</p>
+                    Φ = P × η = ${P}W × ${Eta} lm/W = <span class="font-bold text-slate-900">${flux} lm</span>
+                </div>
+            `;
+
+            if (labMode === 'R') {
+                const alpha = parseFloat(document.getElementById('rangeAlpha').value);
+                const beta = (sideMultiplier === 1) ? Math.abs(theta - alpha) : (theta + alpha);
+                const cosBeta = Math.cos(beta * Math.PI / 180);
+                E = (flux * cosBeta) / (4 * Math.PI * Math.pow(dist, 2));
+
+                mathHtml += `
+                    <div class="step-card">
+                        <p class="text-[10px] font-black text-blue-600 uppercase mb-1 underline">Step 2: Effective Incidence Angle (β)</p>
+                        β = ${sideMultiplier === 1 ? `|${theta}° - ${alpha}°|` : `${theta}° + ${alpha}°`} = <span class="font-bold text-slate-900">${beta}°</span>
+                    </div>
+                    <div class="step-card bg-slate-900 text-white border-none">
+                        <p class="text-[10px] font-black text-blue-400 uppercase mb-1">Step 3: Direct Distance Formula</p>
+                        E = (Φ cos β) / (4πr²) = (${flux} · cos ${beta}°) / (4π · ${dist}²) = <span class="text-yellow-400 font-bold text-lg">${E.toFixed(2)} lx</span>
+                    </div>
+                `;
+                document.getElementById('txtAlpha').innerText = alpha + "°";
+                updateSVG(theta, alpha, sideMultiplier);
+            } else {
+                // Mode D: Book is horizontal (alpha = 0, beta = theta)
+                const cosTheta = Math.cos(theta * Math.PI / 180);
+                E = (flux * Math.pow(cosTheta, 3)) / (4 * Math.PI * Math.pow(dist, 2));
+
+                mathHtml += `
+                    <div class="step-card">
+                        <p class="text-[10px] font-black text-blue-600 uppercase mb-1 underline">Step 2: Vertical Geometry Theory</p>
+                        <p class="text-[11px] text-slate-500 mb-1 italic italic">Relation: r = d / cos θ</p>
+                        E = (Φ cos θ) / (4πr²) = (Φ cos³ θ) / (4πd²)
+                    </div>
+                    <div class="step-card bg-slate-900 text-white border-none">
+                        <p class="text-[10px] font-black text-blue-400 uppercase mb-1">Step 3: Cosine-Cubed Substitution</p>
+                        E = (${flux} · cos³ ${theta}°) / (4π · ${dist}²) = <span class="text-yellow-400 font-bold text-lg">${E.toFixed(2)} lx</span>
+                    </div>
+                `;
+                updateSVG(theta, 0, 1);
+            }
+
+            document.getElementById('txtTheta').innerText = theta + "°";
+            document.getElementById('txtDist').innerText = dist.toFixed(1) + "m";
+            document.getElementById('resE').innerText = E.toFixed(1);
+            document.getElementById('mathOutput').innerHTML = mathHtml;
+        }
+
+        function updateSVG(theta, alpha, side) {
+            const radT = theta * Math.PI / 180;
+            const r_vis = 250;
+            const lx = 250 - Math.sin(radT) * r_vis;
+            const ly = 300 - Math.cos(radT) * r_vis;
+
+            document.getElementById('lampGroup').setAttribute('transform', `translate(${lx-100}, ${ly-50})`);
+            document.getElementById('lightRay').setAttribute('x1', lx);
+            document.getElementById('lightRay').setAttribute('y1', ly);
+
+            // In Mode D, height line connects lamp to the ground at the same X-coord
+            const hLine = document.getElementById('heightLine');
+            hLine.setAttribute('x1', lx); hLine.setAttribute('y1', ly);
+            hLine.setAttribute('x2', lx); hLine.setAttribute('y2', 300);
+
+            const rotation = (side === 1) ? -alpha : alpha;
+            document.getElementById('bookGroup').setAttribute('transform', `translate(250, 300) rotate(${rotation})`);
+        }
+
+        document.querySelectorAll('input').forEach(i => i.addEventListener('input', update));
+        update();
+    </script>
+</body>
+</html>
